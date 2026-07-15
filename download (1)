@@ -1,0 +1,55 @@
+describe("Update Contact Info", () => {
+  let user;
+
+  before(() => {
+    cy.readFile("cypress/fixtures/user.json").then((u) => (user = u));
+  });
+
+  beforeEach(() => {
+    cy.login(user.username, user.password);
+  });
+
+  it("updates the customer's address and phone number successfully", () => {
+    cy.contains("a", "Update Contact Info").click();
+
+    const updatedStreet = "789 Updated Lane";
+    const updatedCity = "Rivertown";
+    const updatedPhone = "5551112222";
+
+    cy.get('input[name="customer.address.street"]').clear().type(updatedStreet);
+    cy.get('input[name="customer.address.city"]').clear().type(updatedCity);
+    cy.get('input[name="customer.phoneNumber"]').clear().type(updatedPhone);
+    cy.get('input[value="Update Profile"]').click();
+
+    cy.get("#rightPanel", { timeout: 15000 }).should(
+      "contain.text",
+      "Profile Updated"
+    );
+
+    // Reload the page and confirm the new values persisted
+    cy.contains("a", "Update Contact Info").click();
+    cy.get('input[name="customer.address.street"]').should(
+      "have.value",
+      updatedStreet
+    );
+    cy.get('input[name="customer.address.city"]').should(
+      "have.value",
+      updatedCity
+    );
+    cy.get('input[name="customer.phoneNumber"]').should(
+      "have.value",
+      updatedPhone
+    );
+  });
+
+  it("shows a validation error when the street address is cleared", () => {
+    cy.contains("a", "Update Contact Info").click();
+    cy.get('input[name="customer.address.street"]').clear();
+    cy.get('input[value="Update Profile"]').click();
+
+    cy.get("#updateProfileForm, #rightPanel").should(
+      "contain.text",
+      "Address is required."
+    );
+  });
+});
